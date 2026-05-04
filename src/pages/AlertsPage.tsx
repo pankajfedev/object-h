@@ -1,7 +1,7 @@
 import { Bell, MessageCircle } from 'lucide-react'
 import { useState } from 'react'
-import { recentActivities } from '../data/mock'
 import { RecentActivitiesTable } from '../components/RecentActivitiesTable'
+import { useAppData } from '../context/AppDataContext'
 import clsx from 'clsx'
 
 function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -27,15 +27,24 @@ function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
 }
 
 export function AlertsPage() {
+  const { state } = useAppData()
   const [toggles, setToggles] = useState({
     overdue: true,
     warranty: true,
     stock: true,
   })
 
+  function bulkNotify() {
+    const overdue = state.activities.filter((a) => a.status === 'Overdue')
+    const lines =
+      overdue.map((a) => `Overdue: ${a.product} @ ${a.customer}`).join('\n') ||
+      'No overdue rows in activity log.'
+    window.open(`https://wa.me/?text=${encodeURIComponent(lines)}`, '_blank', 'noopener,noreferrer')
+  }
+
   return (
     <div className="space-y-8">
-      <RecentActivitiesTable rows={recentActivities} />
+      <RecentActivitiesTable />
       <div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -46,6 +55,7 @@ export function AlertsPage() {
           </div>
           <button
             type="button"
+            onClick={bulkNotify}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700"
           >
             <MessageCircle className="size-4" />

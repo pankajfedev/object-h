@@ -1,0 +1,177 @@
+import type { AppDataState } from '../types/domain'
+import { hoursAgoIso, newId } from '../lib/time'
+
+export const STORAGE_VERSION = 2
+
+export function createSeedState(): AppDataState {
+  const activities = [
+    {
+      id: newId(),
+      createdAt: hoursAgoIso(2),
+      activity: 'Service Completed',
+      activitySub: 'Maintenance',
+      product: 'MRI Scanner Pro 3000',
+      customer: 'Max Healthcare',
+      city: 'Mumbai',
+      status: 'Completed' as const,
+      tone: 'emerald' as const,
+    },
+    {
+      id: newId(),
+      createdAt: hoursAgoIso(4),
+      activity: 'New Sale',
+      activitySub: 'Order #SO-2024-0155',
+      product: 'Ultrasound System HD',
+      customer: 'Apollo Hospitals',
+      city: 'Delhi',
+      status: 'Processing' as const,
+      tone: 'blue' as const,
+    },
+    {
+      id: newId(),
+      createdAt: hoursAgoIso(26),
+      activity: 'Service Overdue',
+      activitySub: 'Calibration',
+      product: 'CT Scanner Elite',
+      customer: 'Fortis Healthcare',
+      city: 'Bangalore',
+      status: 'Overdue' as const,
+      tone: 'rose' as const,
+    },
+    {
+      id: newId(),
+      createdAt: hoursAgoIso(30),
+      activity: 'New Customer',
+      activitySub: 'Registration',
+      product: 'Medanta Hospital',
+      customer: 'Gurgaon',
+      city: 'Gurgaon',
+      status: 'Active' as const,
+      tone: 'violet' as const,
+    },
+    {
+      id: newId(),
+      createdAt: hoursAgoIso(72),
+      activity: 'Product Delivered',
+      activitySub: 'Logistics',
+      product: 'Digital X-Ray System',
+      customer: 'AIIMS Hospital',
+      city: 'Chennai',
+      status: 'Pending' as const,
+      tone: 'amber' as const,
+    },
+  ]
+
+  const products = [
+    {
+      id: newId(),
+      serial: 'ME-MRI-2024-0892',
+      name: 'MRI Scanner Pro 3000',
+      sub: 'High-field MRI System',
+      model: 'Pro 3000',
+      mfr: 'Siemens Healthineers',
+      status: 'In Stock' as const,
+      warranty: 'Mar 12, 2027',
+      stock: 4,
+    },
+    {
+      id: newId(),
+      serial: 'ME-US-2023-4410',
+      name: 'Ultrasound System HD',
+      sub: 'Cart-based ultrasound',
+      model: 'HD-500',
+      mfr: 'GE Healthcare',
+      status: 'Sold' as const,
+      warranty: 'Expires in 7 days',
+      warrantyUrgent: true,
+      stock: 2,
+    },
+    {
+      id: newId(),
+      serial: 'ME-XR-2024-1201',
+      name: 'Digital X-Ray Suite',
+      sub: 'DR retrofit package',
+      model: 'DX-R 100',
+      mfr: 'Agfa Healthcare',
+      status: 'Under Service' as const,
+      warranty: 'Jun 02, 2026',
+      stock: 0,
+    },
+  ]
+
+  const customers = [
+    {
+      id: newId(),
+      name: 'Apollo Hospitals',
+      email: 'procurement@apollohospitals.in',
+      phone: '+91 98765 43210',
+      location: 'Mumbai, Maharashtra',
+      productCount: 12,
+      done: 45,
+      pending: 2,
+    },
+    {
+      id: newId(),
+      name: 'Fortis Healthcare',
+      email: 'ops@fortishealthcare.com',
+      phone: '+91 98100 11223',
+      location: 'Delhi, NCR',
+      productCount: 8,
+      done: 30,
+      pending: 0,
+    },
+    {
+      id: newId(),
+      name: 'Max Healthcare',
+      email: 'assets@maxhealthcare.org',
+      phone: '+91 91234 55667',
+      location: 'Gurgaon, Haryana',
+      productCount: 15,
+      done: 52,
+      pending: 1,
+    },
+  ]
+
+  const salesOrders = [
+    {
+      id: newId(),
+      orderId: 'SO-2024-0156',
+      dateLabel: 'Jan 18, 2024',
+      etaLabel: 'Feb 02, 2024',
+      customer: 'Apollo Hospitals',
+      loc: 'Chennai, Tamil Nadu',
+      items: '3 items · MRI coils, patient table',
+      amount: '₹8,45,000',
+      gst: 'GST 18% included',
+      pay: 'Partially Paid' as const,
+      paid: '₹4,00,000 received',
+      delivery: 'In Transit' as const,
+      deliverySub: 'ETA: Jan 28 – Feb 02',
+    },
+    {
+      id: newId(),
+      orderId: 'SO-2024-0148',
+      dateLabel: 'Jan 02, 2024',
+      etaLabel: 'Jan 20, 2024',
+      customer: 'Max Healthcare',
+      loc: 'Mumbai, Maharashtra',
+      items: '2 items · Ultrasound probes',
+      amount: '₹2,10,000',
+      gst: 'GST 18% included',
+      pay: 'Paid' as const,
+      paid: 'Full settlement',
+      delivery: 'Delivered' as const,
+      deliverySub: 'Signed off Jan 19',
+    },
+  ]
+
+  return {
+    version: STORAGE_VERSION,
+    products,
+    customers,
+    activities,
+    salesOrders,
+    purchaseOrders: [],
+    invoices: [],
+  }
+}

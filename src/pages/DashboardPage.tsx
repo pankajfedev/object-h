@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Bar,
   BarChart,
@@ -11,8 +12,27 @@ import {
 } from 'recharts'
 import { Activity, AlertTriangle, Package, MessageCircle, Plus, ShoppingCart } from 'lucide-react'
 import clsx from 'clsx'
-import { cityServiceData, recentActivities, smartAlerts } from '../data/mock'
 import { RecentActivitiesTable } from '../components/RecentActivitiesTable'
+import { useAppData } from '../context/AppDataContext'
+import { aggregateCityChart } from '../lib/chartFromActivities'
+import type { StoredActivity } from '../types/domain'
+
+function filterActivitiesByRange(activities: StoredActivity[], mode: 'this' | 'last'): StoredActivity[] {
+  const now = Date.now()
+  const MS_DAY = 86400000
+  if (mode === 'this') {
+    const start = now - 30 * MS_DAY
+    return activities.filter((a) => new Date(a.createdAt).getTime() >= start)
+  }
+  const end = now - 30 * MS_DAY
+  const start = now - 60 * MS_DAY
+  return activities.filter((a) => {
+    const t = new Date(a.createdAt).getTime()
+    return t >= start && t < end
+  })
+}
+
+const nf = new Intl.NumberFormat('en-IN')
 
 function KpiCard({
   title,
@@ -53,7 +73,80 @@ function KpiCard({
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const [period, setPeriod] = useState<'this' | 'last'>('this')
+  const { state, activitiesSorted } = useAppData()
+
+  const chartData = useMemo(() => {
+    const acts = filterActivitiesByRange(state.activities, period)
+    return aggregateCityChart(acts)
+  }, [state.activities, period])
+
+  const kpis = useMemo(() => {
+    const completed = state.activities.filter((a) => a.status === 'Completed').length
+    const pending = state.activities.filter((a) =>
+      ['Pending', 'Processing', 'Overdue'].includes(a.status),
+    ).length
+    return {
+      products: state.products.length,
+      customers: state.customers.length,
+      completed,
+      pending,
+    }
+  }, [state.activities, state.products.length, state.customers.length])
+
+  const smartAlerts = useMemo(() => {
+    const list: { id: string; type: 'overdue' | 'warranty' | 'stock'; title: string; detail: string; meta: string }[] = []
+    const overdue = activitiesSorted.find((a) => a.status === 'Overdue')
+    if (overdue) {
+      list.push({
+        id: 'ov',
+        type: 'overdue',
+        title: 'Overdue Service',
+        detail: `${overdue.product} — ${overdue.customer}`,
+        meta: 'Requires escalation',
+      })
+    }
+    const war = state.products.find((p) => p.warrantyUrgent)
+    if (war) {
+      list.push({
+        id: 'w',
+        type: 'warranty',
+        title: 'Warranty Expiring',
+        detail: `${war.name} — ${war.mfr}`,
+        meta: war.warranty,
+      })
+    }
+    const low = state.products.find((p) => p.stock > 0 && p.stock < 5)
+    if (low) {
+      list.push({
+        id: 'lo',
+        type: 'stock',
+        title: 'Low Stock Alert',
+        detail: low.name,
+        meta: `Only ${low.stock} units left`,
+      })
+    }
+    if (list.length === 0) {
+      list.push({
+        id: 'ok',
+        type: 'warranty',
+        title: 'All clear',
+        detail: 'No critical alerts from current inventory.',
+        meta: 'Check Smart Alerts for settings',
+      })
+    }
+    return list
+  }, [activitiesSorted, state.products])
+
+  function bulkNotify() {
+    const lines = smartAlerts.map((a) => `• ${a.title}: ${a.detail} (${a.meta})`).join('\n')
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(`MedEquip alerts:\n${lines}`)}`,
+      '_blank',
+      'noopener,noreferrer',
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -73,6 +166,7 @@ export function DashboardPage() {
           </select>
           <button
             type="button"
+            onClick={() => navigate('/products', { state: { openAdd: true } })}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700"
           >
             <Plus className="size-4" />
@@ -84,29 +178,29 @@ export function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           title="Total Products"
-          value="2,847"
-          hint="↑ 12% from last month"
+          value={nf.format(kpis.products)}
+          hint="Live count from inventory"
           icon={Package}
           iconWrap="bg-blue-50 text-blue-600"
         />
         <KpiCard
           title="Total Customers"
-          value="1,234"
-          hint="↑ 8% from last month"
+          value={nf.format(kpis.customers)}
+          hint="Records in customer DB"
           icon={ShoppingCart}
           iconWrap="bg-emerald-50 text-emerald-600"
         />
         <KpiCard
           title="Services Completed"
-          value="856"
-          hint="↑ 15% from last month"
+          value={nf.format(kpis.completed)}
+          hint="Activities marked completed"
           icon={Activity}
           iconWrap="bg-violet-50 text-violet-600"
         />
         <KpiCard
-          title="Pending Services"
-          value="47"
-          hint="Requires attention"
+          title="Open pipeline"
+          value={nf.format(kpis.pending)}
+          hint="Pending / processing / overdue"
           hintClass="text-rose-600"
           icon={AlertTriangle}
           iconWrap="bg-rose-50 text-rose-600"
@@ -140,9 +234,12 @@ export function DashboardPage() {
               </button>
             </div>
           </div>
+          <p className="mt-1 text-xs text-slate-500">
+            Chart uses activity log in the selected window (rolling 30 / prior 30 days).
+          </p>
           <div className="mt-4 h-[320px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={cityServiceData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+              <BarChart data={chartData} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                 <XAxis dataKey="city" tick={{ fill: '#64748b', fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: '#64748b', fontSize: 12 }} axisLine={false} tickLine={false} />
@@ -166,7 +263,11 @@ export function DashboardPage() {
         <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/40">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">Smart Alerts</h2>
-            <button type="button" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
+            <button
+              type="button"
+              onClick={() => navigate('/alerts')}
+              className="text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
               View All
             </button>
           </div>
@@ -187,6 +288,13 @@ export function DashboardPage() {
                 <button
                   type="button"
                   className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  onClick={() =>
+                    window.open(
+                      `https://wa.me/?text=${encodeURIComponent(`${a.title}: ${a.detail}`)}`,
+                      '_blank',
+                      'noopener,noreferrer',
+                    )
+                  }
                 >
                   <MessageCircle className="size-3.5" />
                   Notify
@@ -196,6 +304,7 @@ export function DashboardPage() {
           </ul>
           <button
             type="button"
+            onClick={bulkNotify}
             className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700"
           >
             <MessageCircle className="size-4" />
@@ -204,7 +313,7 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <RecentActivitiesTable rows={recentActivities} />
+      <RecentActivitiesTable />
     </div>
   )
 }

@@ -6,8 +6,10 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { DEMO_ACCOUNTS } from '../data/demoAccounts'
+import type { UserRole } from '../types/auth'
 
-export type UserRole = 'admin' | 'distributor' | 'customer' | 'engineer'
+export type { UserRole }
 
 interface AuthState {
   isAuthenticated: boolean
@@ -16,7 +18,11 @@ interface AuthState {
 }
 
 interface AuthContextValue extends AuthState {
-  login: (role: UserRole, displayName?: string) => void
+  login: (
+    email: string,
+    password: string,
+    selectedRole: UserRole,
+  ) => { ok: true } | { ok: false; error: string }
   logout: () => void
 }
 
@@ -44,11 +50,33 @@ function loadStored(): AuthState {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(loadStored)
 
-  const login = useCallback((role: UserRole, displayName = 'Dr. Sarah Johnson') => {
-    const next = { isAuthenticated: true, role, displayName }
-    setState(next)
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  }, [])
+  const login = useCallback(
+    (email: string, password: string, selectedRole: UserRole) => {
+      const e = email.trim().toLowerCase()
+      const acc = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === e)
+      if (!acc) {
+        return { ok: false as const, error: 'Unknown email. Use a demo account from the credentials box.' }
+      }
+      if (acc.password !== password) {
+        return { ok: false as const, error: 'Incorrect password.' }
+      }
+      if (acc.role !== selectedRole) {
+        return {
+          ok: false as const,
+          error: `This account is for "${acc.role}". Select that role card and try again.`,
+        }
+      }
+      const next = {
+        isAuthenticated: true,
+        role: acc.role,
+        displayName: acc.displayName,
+      }
+      setState(next)
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      return { ok: true as const }
+    },
+    [],
+  )
 
   const logout = useCallback(() => {
     const next = { isAuthenticated: false, role: null, displayName: '' }

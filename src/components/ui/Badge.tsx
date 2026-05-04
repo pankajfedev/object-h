@@ -13,6 +13,10 @@ const variants: Record<string, string> = {
   Paid: 'bg-emerald-50 text-emerald-800 ring-emerald-600/15',
   'In Transit': 'bg-sky-50 text-sky-800 ring-sky-600/15',
   Delivered: 'bg-emerald-50 text-emerald-800 ring-emerald-600/15',
+  Unpaid: 'bg-rose-50 text-rose-800 ring-rose-600/15',
+  Partial: 'bg-amber-50 text-amber-900 ring-amber-600/20',
+  Ordered: 'bg-sky-50 text-sky-800 ring-sky-600/15',
+  Received: 'bg-emerald-50 text-emerald-800 ring-emerald-600/15',
 }
 
 export function StatusBadge({ label }: { label: string }) {

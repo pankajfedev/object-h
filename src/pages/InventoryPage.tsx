@@ -1,27 +1,46 @@
 import { AlertTriangle, IndianRupee, Layers, MessageCircle, Plus, XCircle } from 'lucide-react'
-import { recentActivities } from '../data/mock'
+import { useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { RecentActivitiesTable } from '../components/RecentActivitiesTable'
-
-const kpis = [
-  { label: 'Total Items', value: '2,847', sub: '', color: 'text-blue-600', bg: 'bg-blue-50', icon: Layers },
-  { label: 'Low Stock Alerts', value: '15', sub: 'Review SKUs', color: 'text-amber-600', bg: 'bg-amber-50', icon: AlertTriangle },
-  { label: 'Out of Stock', value: '3', sub: 'Reorder queue', color: 'text-rose-600', bg: 'bg-rose-50', icon: XCircle },
-  { label: 'Total Value', value: '₹45.2L', sub: 'Valuation (est.)', color: 'text-emerald-600', bg: 'bg-emerald-50', icon: IndianRupee },
-] as const
+import { useAppData } from '../context/AppDataContext'
 
 export function InventoryPage() {
+  const navigate = useNavigate()
+  const { state } = useAppData()
+
+  const kpis = useMemo(() => {
+    const total = state.products.length
+    const low = state.products.filter((p) => p.stock > 0 && p.stock < 5).length
+    const out = state.products.filter((p) => p.stock === 0).length
+    const valueNum = state.products.reduce((s, p) => s + p.stock * 1000, 0)
+    const valueL = (valueNum / 100000).toFixed(1)
+    return [
+      { label: 'Total Items', value: String(total), sub: 'SKUs in catalog', color: 'text-blue-600', bg: 'bg-blue-50', icon: Layers },
+      { label: 'Low Stock Alerts', value: String(low), sub: 'Under 5 units', color: 'text-amber-600', bg: 'bg-amber-50', icon: AlertTriangle },
+      { label: 'Out of Stock', value: String(out), sub: 'Zero on hand', color: 'text-rose-600', bg: 'bg-rose-50', icon: XCircle },
+      { label: 'Est. stock value', value: `₹${valueL}L`, sub: 'Demo valuation (₹1k × unit)', color: 'text-emerald-600', bg: 'bg-emerald-50', icon: IndianRupee },
+    ] as const
+  }, [state.products])
+
+  function bulkNotify() {
+    const low = state.products.filter((p) => p.stock > 0 && p.stock < 5)
+    const lines = low.map((p) => `${p.name}: ${p.stock} left`).join('\n') || 'No low-stock SKUs.'
+    window.open(`https://wa.me/?text=${encodeURIComponent(`Inventory:\n${lines}`)}`, '_blank', 'noopener,noreferrer')
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex justify-end">
         <button
           type="button"
+          onClick={bulkNotify}
           className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700"
         >
           <MessageCircle className="size-4" />
           Send Bulk Notifications
         </button>
       </div>
-      <RecentActivitiesTable rows={recentActivities} />
+      <RecentActivitiesTable />
       <div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -32,6 +51,7 @@ export function InventoryPage() {
           </div>
           <button
             type="button"
+            onClick={() => navigate('/products', { state: { openAdd: true } })}
             className="inline-flex items-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 sm:self-auto"
           >
             <Plus className="size-4" />

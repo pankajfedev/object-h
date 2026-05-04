@@ -28,6 +28,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const showLogoutToast = params.get('logout') === '1'
 
   useEffect(() => {
@@ -38,7 +39,12 @@ export function LoginPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    login(role, 'Dr. Sarah Johnson')
+    setError(null)
+    const res = login(email, password, role)
+    if (!res.ok) {
+      setError(res.error)
+      return
+    }
     navigate('/dashboard', { replace: true })
   }
 
@@ -81,6 +87,11 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+            {error ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {error}
+              </div>
+            ) : null}
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 Email or Username
@@ -150,18 +161,20 @@ export function LoginPage() {
                 <code className="rounded bg-white px-1 py-0.5">admin123</code>
               </li>
               <li>
-                <span className="font-medium text-slate-700">Distributor:</span>{' '}
-                dist.mumbai@medequip.com
+                <span className="font-medium text-slate-700">Distributor:</span> dist.mumbai@medequip.com /{' '}
+                <code className="rounded bg-white px-1 py-0.5">dist123</code>
               </li>
               <li>
-                <span className="font-medium text-slate-700">Customer:</span> hospital@client.com
+                <span className="font-medium text-slate-700">Customer:</span> hospital@client.com /{' '}
+                <code className="rounded bg-white px-1 py-0.5">cust123</code>
               </li>
               <li>
-                <span className="font-medium text-slate-700">Engineer:</span> field.tech@medequip.com
+                <span className="font-medium text-slate-700">Engineer:</span> field.tech@medequip.com /{' '}
+                <code className="rounded bg-white px-1 py-0.5">eng123</code>
               </li>
             </ul>
             <p className="mt-2 text-[11px] text-slate-500">
-              Demo mode: any password works. Admin UI opens after Sign In.
+              Pick the role card that matches the account. Data is stored in this browser only (demo).
             </p>
           </div>
         </div>

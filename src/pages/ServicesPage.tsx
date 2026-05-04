@@ -1,18 +1,27 @@
 import { Bell, CheckCircle2, Clock, Plus, Wrench } from 'lucide-react'
-import { recentActivities } from '../data/mock'
+import { useMemo } from 'react'
 import { RecentActivitiesTable } from '../components/RecentActivitiesTable'
-
-const stats = [
-  { label: 'Pending Services', value: '47', color: 'text-amber-600', bg: 'bg-amber-50', icon: Clock },
-  { label: 'In Progress', value: '28', color: 'text-sky-600', bg: 'bg-sky-50', icon: Wrench },
-  { label: 'Completed (MTD)', value: '856', color: 'text-emerald-600', bg: 'bg-emerald-50', icon: CheckCircle2 },
-  { label: 'Overdue', value: '8', color: 'text-rose-600', bg: 'bg-rose-50', icon: Bell },
-] as const
+import { useAppData } from '../context/AppDataContext'
 
 export function ServicesPage() {
+  const { state } = useAppData()
+
+  const stats = useMemo(() => {
+    const pending = state.activities.filter((a) => a.status === 'Pending').length
+    const inProg = state.activities.filter((a) => a.status === 'Processing').length
+    const done = state.activities.filter((a) => a.status === 'Completed').length
+    const overdue = state.activities.filter((a) => a.status === 'Overdue').length
+    return [
+      { label: 'Pending Services', value: String(pending), color: 'text-amber-600', bg: 'bg-amber-50', icon: Clock },
+      { label: 'In Progress', value: String(inProg), color: 'text-sky-600', bg: 'bg-sky-50', icon: Wrench },
+      { label: 'Completed (log)', value: String(done), color: 'text-emerald-600', bg: 'bg-emerald-50', icon: CheckCircle2 },
+      { label: 'Overdue', value: String(overdue), color: 'text-rose-600', bg: 'bg-rose-50', icon: Bell },
+    ] as const
+  }, [state.activities])
+
   return (
     <div className="space-y-8">
-      <RecentActivitiesTable rows={recentActivities} />
+      <RecentActivitiesTable />
       <div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -23,6 +32,11 @@ export function ServicesPage() {
           </div>
           <button
             type="button"
+            onClick={() =>
+              window.alert(
+                'Create a service request by logging activity from Products or contacting customers from the customer table (WhatsApp). Full ticketing can plug in here.',
+              )
+            }
             className="inline-flex items-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/25 hover:bg-blue-700 sm:self-auto"
           >
             <Plus className="size-4" />
